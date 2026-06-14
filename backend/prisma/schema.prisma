@@ -1,0 +1,260 @@
+// prisma/schema.prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  companies CompanyMember[]
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  industry  String
+  description String?
+  ownerId   String
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members    CompanyMember[]
+  orgNodes   OrgNode[]
+  minions    Minion[]
+  projects   Project[]
+  workUnits  WorkUnit[]
+  messages   Message[]
+  memories   Memory[]
+  events     SystemEvent[]
+}
+
+model CompanyMember {
+  id        String   @id @default(cuid())
+  userId    String
+  companyId String
+  role      String   // Owner, Admin, Manager, Viewer
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([userId, companyId])
+}
+
+model OrgNode {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  type      String   // department, team, division
+  parentId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company  @relation(fields: [companyId], references: [id])
+  parent  OrgNode? @relation("OrgNodeHierarchy", fields: [parentId], references: [id])
+  children OrgNode[] @relation("OrgNodeHierarchy")
+  positions Position[]
+  minions   Minion[]
+}
+
+model Position {
+  id        String   @id @default(cuid())
+  companyId String
+  nodeId    String
+  name      String
+  description String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  node    OrgNode @relation(fields: [nodeId], references: [id])
+  minions Minion[]
+}
+
+model Minion {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  positionId String?
+  departmentId String?
+  status    String   @default("idle") // idle, working, waiting, blocked, reviewing, escalated, offline
+  reputation Float   @default(0.5)
+  authorityLevel Int  @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company    Company         @relation(fields: [companyId], references: [id])
+  position   Position?       @relation(fields: [positionId], references: [id])
+  department OrgNode?        @relation(fields: [departmentId], references: [id])
+  capabilities MinionCapability[]
+  workQueue  WorkUnit[]
+  sentMessages Message[] @relation("MessageSender")
+  receivedMessages Message[] @relation("MessageRecipient")
+  inbox      MessageInbox?
+  outbox     MessageOutbox?
+  memories   Memory[]
+  reviews    Review[]
+}
+
+model Capability {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  description String?
+  createdAt DateTime @default(now())
+
+  minions MinionCapability[]
+}
+
+model MinionCapability {
+  id        String   @id @default(cuid())
+  minionId  String
+  capabilityId String
+  level     Int      @default(1) // 1-5
+  xp        Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  minion     Minion    @relation(fields: [minionId], references: [id])
+  capability Capability @relation(fields: [capabilityId], references: [id])
+
+  @@unique([minionId, capabilityId])
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  companyId String
+  title     String
+  description String?
+  status    String   @default("active") // active, paused, completed
+  priority  String   @default("normal")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company   Company     @relation(fields: [companyId], references: [id])
+  objectives Objective[]
+  workUnits  WorkUnit[]
+}
+
+model Objective {
+  id        String   @id @default(cuid())
+  projectId String
+  title     String
+  description String?
+  priority  String   @default("normal")
+  sequence  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  project   Project    @relation(fields: [projectId], references: [id])
+  workUnits WorkUnit[]
+}
+
+model WorkUnit {
+  id           String   @id @default(cuid())
+  companyId    String
+  projectId    String?
+  objectiveId  String?
+  title        String
+  description  String?
+  status       String   @default("pending") // pending, assigned, executing, reviewing, completed, failed
+  priority     String   @default("normal")
+  assignedTo   String?
+  estimatedHours Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company     Company      @relation(fields: [companyId], references: [id])
+  project     Project?     @relation(fields: [projectId], references: [id])
+  objective   Objective?   @relation(fields: [objectiveId], references: [id])
+  assignee    Minion?      @relation(fields: [assignedTo], references: [id])
+  deliverable Deliverable?
+  reviews     Review[]
+}
+
+model Deliverable {
+  id           String   @id @default(cuid())
+  workUnitId   String   @unique
+  content      String
+  type         String   // report, document, analysis, strategy, code, design
+  confidenceScore Float  @default(0.5)
+  createdAt    DateTime @default(now())
+
+  workUnit WorkUnit @relation(fields: [workUnitId], references: [id])
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  workUnitId   String
+  minionId     String
+  status       String   // approved, rejected, revision_requested
+  score        Float
+  feedback     String?
+  createdAt    DateTime @default(now())
+
+  workUnit WorkUnit @relation(fields: [workUnitId], references: [id])
+  minion   Minion   @relation(fields: [minionId], references: [id])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  senderId  String
+  recipientId String
+  type      String   // assignment, question, request, escalation, review, approval
+  subject   String
+  content   String
+  status    String   @default("unread") // unread, read, responded
+  createdAt DateTime @default(now())
+
+  sender    Minion @relation("MessageSender", fields: [senderId], references: [id])
+  recipient Minion @relation("MessageRecifient", fields: [recipientId], references: [id])
+}
+
+model MessageInbox {
+  id        String   @id @default(cuid())
+  minionId  String   @unique
+  createdAt DateTime @default(now())
+
+  minion Minion @relation(fields: [minionId], references: [id])
+}
+
+model MessageOutbox {
+  id        String   @id @default(cuid())
+  minionId  String   @unique
+  createdAt DateTime @default(now())
+
+  minion Minion @relation(fields: [minionId], references: [id])
+}
+
+model Memory {
+  id        String   @id @default(cuid())
+  companyId String
+  minionId  String
+  type      String   // experience, success, failure, decision, observation, conversation, knowledge
+  title     String
+  summary   String
+  content   String
+  importance Float  @default(0.5)
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  minion  Minion  @relation(fields: [minionId], references: [id])
+}
+
+model SystemEvent {
+  id        String   @id @default(cuid())
+  companyId String
+  eventType String
+  payload   String   // JSON
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+}

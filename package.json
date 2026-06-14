@@ -1,0 +1,19 @@
+{
+  "name": "the-minion",
+  "version": "1.0.0",
+  "description": "Autonomous Company Operating System",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\" \"npm run dev -w brain\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "start": "concurrently \"npm start -w backend\" \"npm start -w frontend\"",
+    "test": "npm test -w backend && npm test -w frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

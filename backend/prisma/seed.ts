@@ -1,0 +1,364 @@
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log('🌱 Seeding database...');
+
+  // Clear existing data
+  await prisma.minionCapability.deleteMany();
+  await prisma.capability.deleteMany();
+  await prisma.deliverable.deleteMany();
+  await prisma.review.deleteMany();
+  await prisma.workUnit.deleteMany();
+  await prisma.objective.deleteMany();
+  await prisma.project.deleteMany();
+  await prisma.position.deleteMany();
+  await prisma.minion.deleteMany();
+  await prisma.orgNode.deleteMany();
+  await prisma.messageInbox.deleteMany();
+  await prisma.messageOutbox.deleteMany();
+  await prisma.message.deleteMany();
+  await prisma.memory.deleteMany();
+  await prisma.systemEvent.deleteMany();
+  await prisma.companyMember.deleteMany();
+  await prisma.company.deleteMany();
+  await prisma.user.deleteMany();
+
+  // Create demo user
+  const user = await prisma.user.create({
+    data: {
+      email: 'demo@theminion.com',
+      password: 'demo123', // TODO: Hash this
+      name: 'Demo User',
+    },
+  });
+
+  // Create TechCorp company
+  const company = await prisma.company.create({
+    data: {
+      name: 'TechCorp',
+      industry: 'Technology',
+      description: 'An innovative tech company powered by THE MINION',
+      ownerId: user.id,
+      status: 'active',
+    },
+  });
+
+  // Add user as company member
+  await prisma.companyMember.create({
+    data: {
+      userId: user.id,
+      companyId: company.id,
+      role: 'Owner',
+    },
+  });
+
+  // Create organization structure
+  const engineering = await prisma.orgNode.create({
+    data: {
+      companyId: company.id,
+      name: 'Engineering',
+      type: 'department',
+    },
+  });
+
+  const backend = await prisma.orgNode.create({
+    data: {
+      companyId: company.id,
+      name: 'Backend Team',
+      type: 'team',
+      parentId: engineering.id,
+    },
+  });
+
+  const frontend = await prisma.orgNode.create({
+    data: {
+      companyId: company.id,
+      name: 'Frontend Team',
+      type: 'team',
+      parentId: engineering.id,
+    },
+  });
+
+  // Create positions
+  const seniorEngineer = await prisma.position.create({
+    data: {
+      companyId: company.id,
+      nodeId: backend.id,
+      name: 'Senior Backend Engineer',
+      description: 'Lead backend development efforts',
+    },
+  });
+
+  const engineerPos = await prisma.position.create({
+    data: {
+      companyId: company.id,
+      nodeId: backend.id,
+      name: 'Backend Engineer',
+      description: 'Develop and maintain backend services',
+    },
+  });
+
+  const frontendPos = await prisma.position.create({
+    data: {
+      companyId: company.id,
+      nodeId: frontend.id,
+      name: 'Frontend Engineer',
+      description: 'Build user interfaces and experiences',
+    },
+  });
+
+  // Create capabilities
+  const capabilities = await Promise.all([
+    prisma.capability.create({
+      data: {
+        companyId: company.id,
+        name: 'TypeScript',
+        description: 'Node.js & TypeScript development',
+        level: 5,
+      },
+    }),
+    prisma.capability.create({
+      data: {
+        companyId: company.id,
+        name: 'React',
+        description: 'React.js frontend development',
+        level: 5,
+      },
+    }),
+    prisma.capability.create({
+      data: {
+        companyId: company.id,
+        name: 'Database Design',
+        description: 'SQL and database architecture',
+        level: 4,
+      },
+    }),
+    prisma.capability.create({
+      data: {
+        companyId: company.id,
+        name: 'System Design',
+        description: 'Large-scale system design',
+        level: 4,
+      },
+    }),
+  ]);
+
+  // Create minions (AI employees)
+  const minions = await Promise.all([
+    prisma.minion.create({
+      data: {
+        companyId: company.id,
+        name: 'Alex Chen',
+        positionId: seniorEngineer.id,
+        departmentId: backend.id,
+        status: 'idle',
+        reputation: 0.95,
+        authorityLevel: 3,
+      },
+    }),
+    prisma.minion.create({
+      data: {
+        companyId: company.id,
+        name: 'Sarah Williams',
+        positionId: engineerPos.id,
+        departmentId: backend.id,
+        status: 'working',
+        reputation: 0.88,
+        authorityLevel: 2,
+      },
+    }),
+    prisma.minion.create({
+      data: {
+        companyId: company.id,
+        name: 'James Murphy',
+        positionId: frontendPos.id,
+        departmentId: frontend.id,
+        status: 'working',
+        reputation: 0.85,
+        authorityLevel: 2,
+      },
+    }),
+    prisma.minion.create({
+      data: {
+        companyId: company.id,
+        name: 'Emma Davis',
+        positionId: frontendPos.id,
+        departmentId: frontend.id,
+        status: 'idle',
+        reputation: 0.82,
+        authorityLevel: 1,
+      },
+    }),
+    prisma.minion.create({
+      data: {
+        companyId: company.id,
+        name: 'Mike Johnson',
+        positionId: engineerPos.id,
+        departmentId: backend.id,
+        status: 'reviewing',
+        reputation: 0.80,
+        authorityLevel: 1,
+      },
+    }),
+  ]);
+
+  // Assign capabilities to minions
+  await Promise.all([
+    prisma.minionCapability.create({
+      data: { minionId: minions[0].id, capabilityId: capabilities[0].id, proficiency: 5 },
+    }),
+    prisma.minionCapability.create({
+      data: { minionId: minions[0].id, capabilityId: capabilities[2].id, proficiency: 5 },
+    }),
+    prisma.minionCapability.create({
+      data: { minionId: minions[0].id, capabilityId: capabilities[3].id, proficiency: 4 },
+    }),
+    prisma.minionCapability.create({
+      data: { minionId: minions[1].id, capabilityId: capabilities[0].id, proficiency: 4 },
+    }),
+    prisma.minionCapability.create({
+      data: { minionId: minions[1].id, capabilityId: capabilities[2].id, proficiency: 3 },
+    }),
+    prisma.minionCapability.create({
+      data: { minionId: minions[2].id, capabilityId: capabilities[1].id, proficiency: 5 },
+    }),
+    prisma.minionCapability.create({
+      data: { minionId: minions[3].id, capabilityId: capabilities[1].id, proficiency: 3 },
+    }),
+  ]);
+
+  // Create projects
+  const project = await prisma.project.create({
+    data: {
+      companyId: company.id,
+      name: 'Q1 Product Launch',
+      description: 'Launch new features for Q1',
+      status: 'in-progress',
+    },
+  });
+
+  // Create objectives
+  const objective = await prisma.objective.create({
+    data: {
+      projectId: project.id,
+      title: 'Backend API Implementation',
+      description: 'Implement core REST API endpoints',
+      priority: 1,
+    },
+  });
+
+  // Create work units
+  const workUnit = await prisma.workUnit.create({
+    data: {
+      companyId: company.id,
+      title: 'Implement User Authentication',
+      description: 'Build JWT-based authentication system',
+      objectiveId: objective.id,
+      assignedMinionId: minions[0].id,
+      status: 'in-progress',
+      priority: 1,
+    },
+  });
+
+  // Create deliverable
+  const deliverable = await prisma.deliverable.create({
+    data: {
+      workUnitId: workUnit.id,
+      content: 'JWT authentication system with refresh tokens',
+      format: 'code',
+      status: 'pending',
+    },
+  });
+
+  // Create review
+  await prisma.review.create({
+    data: {
+      deliverableId: deliverable.id,
+      score: 0.95,
+      feedback: 'Excellent implementation with proper security practices',
+      status: 'approved',
+    },
+  });
+
+  // Create messages
+  await Promise.all([
+    prisma.message.create({
+      data: {
+        companyId: company.id,
+        senderId: minions[0].id,
+        content: 'Completed the authentication implementation. Ready for review.',
+      },
+    }),
+    prisma.message.create({
+      data: {
+        companyId: company.id,
+        senderId: minions[1].id,
+        content: 'Great work! I\'ll integrate it with the API gateway.',
+      },
+    }),
+  ]);
+
+  // Create memories
+  await Promise.all([
+    prisma.memory.create({
+      data: {
+        companyId: company.id,
+        type: 'success',
+        content: 'JWT authentication with refresh tokens is a reliable approach',
+        tags: 'auth, backend, best-practices',
+      },
+    }),
+    prisma.memory.create({
+      data: {
+        companyId: company.id,
+        type: 'experience',
+        content: 'Always implement rate limiting on authentication endpoints',
+        tags: 'security, backend',
+      },
+    }),
+  ]);
+
+  // Create system events
+  await Promise.all([
+    prisma.systemEvent.create({
+      data: {
+        companyId: company.id,
+        eventType: 'COMPANY_CREATED',
+        data: JSON.stringify({ companyName: company.name }),
+      },
+    }),
+    prisma.systemEvent.create({
+      data: {
+        companyId: company.id,
+        eventType: 'MINION_CREATED',
+        data: JSON.stringify({ minionName: minions[0].name }),
+      },
+    }),
+    prisma.systemEvent.create({
+      data: {
+        companyId: company.id,
+        eventType: 'WORK_UNIT_ASSIGNED',
+        data: JSON.stringify({ workUnitTitle: workUnit.title, minionName: minions[0].name }),
+      },
+    }),
+  ]);
+
+  console.log('✅ Database seeded successfully');
+  console.log('📊 Created:');
+  console.log(`  - 1 user: demo@theminion.com`);
+  console.log(`  - 1 company: ${company.name}`);
+  console.log(`  - 5 minions`);
+  console.log(`  - 1 project with objectives and work units`);
+  console.log(`  - Various memories, messages, and events`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
