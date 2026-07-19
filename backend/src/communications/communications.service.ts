@@ -7,49 +7,37 @@ export class CommunicationsService {
   constructor(private prisma: PrismaService) {}
 
   async sendMessage(companyId: string, senderId: string, dto: SendMessageDto) {
-    const message = await this.prisma.message.create({
+    return this.prisma.message.create({
       data: {
         companyId,
         senderId,
-        content: dto.content,
-      },
-    });
-
-    await this.prisma.messageOutbox.create({
-      data: {
-        messageId: message.id,
-        senderId,
-      },
-    });
-
-    await this.prisma.messageInbox.create({
-      data: {
-        messageId: message.id,
         recipientId: dto.recipientId,
+        type: dto.type || 'question',
+        subject: dto.subject || 'Message',
+        content: dto.content,
+        status: 'unread',
       },
     });
-
-    return message;
   }
 
   async getInbox(minionId: string) {
-    return this.prisma.messageInbox.findMany({
+    return this.prisma.message.findMany({
       where: { recipientId: minionId },
-      include: { message: true },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
   async getOutbox(minionId: string) {
-    return this.prisma.messageOutbox.findMany({
+    return this.prisma.message.findMany({
       where: { senderId: minionId },
-      include: { message: true },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
-  async markAsRead(messageInboxId: string) {
-    return this.prisma.messageInbox.update({
-      where: { id: messageInboxId },
-      data: { readAt: new Date() },
+  async markAsRead(messageId: string) {
+    return this.prisma.message.update({
+      where: { id: messageId },
+      data: { status: 'read' },
     });
   }
 }

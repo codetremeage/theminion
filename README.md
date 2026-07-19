@@ -15,7 +15,7 @@
 
 ### Quickstart
 ```bash
-cd /home/bote/Projects/theminions
+cd file-directory
 npm install
 cp .env.example .env
 docker-compose up -d

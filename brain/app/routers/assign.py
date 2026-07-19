@@ -1,7 +1,8 @@
-from fastapi import APIRouter
-from app.models.schemas import AssignRequest, AssignResponse
-from app.utils.qwen import call_qwen, build_context
-from app.utils.prompts import ASSIGNMENT_PROMPT
+from fastapi import APIRouter, HTTPException
+# Use relative imports to correctly resolve modules within the package
+from ..models.schemas import AssignRequest, AssignResponse
+from ..utils.qwen import call_qwen, build_context
+from ..utils.prompts import ASSIGNMENT_PROMPT
 import json
 
 router = APIRouter()
@@ -26,21 +27,21 @@ async def assign(request: AssignRequest):
     )
     
     # Call Qwen
-    response_text = await call_qwen(prompt, temperature=0.3)
-    
     try:
+        response_text = await call_qwen(prompt, temperature=0.3)
         response_data = json.loads(response_text)
-        assigned_minion_id = response_data.get("minion_id", request.minions[0]["id"] if request.minions else "minion-1")
+        assigned_minion_id = response_data.get(
+            "minion_id",
+            request.minions[0]["id"] if request.minions else "minion-1",
+        )
         score = response_data.get("score", 0.85)
         reasoning = response_data.get("reasoning", "Capability match algorithm selected")
-    except:
-        assigned_minion_id = request.minions[0]["id"] if request.minions else "minion-1"
-        score = 0.85
-        reasoning = "Best available minion selected"
-    
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="AI assignment service unavailable") from exc
+
     return {
         "work_unit_id": request.work_unit_id,
         "assigned_minion_id": assigned_minion_id,
         "score": score,
-        "reasoning": reasoning
+        "reasoning": reasoning,
     }

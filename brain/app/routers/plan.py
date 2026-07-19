@@ -1,7 +1,8 @@
-from fastapi import APIRouter
-from app.models.schemas import PlanRequest, PlanResponse
-from app.utils.qwen import call_qwen, build_context
-from app.utils.prompts import PLANNER_PROMPT
+from fastapi import APIRouter, HTTPException
+# Relative imports for internal modules
+from ..models.schemas import PlanRequest, PlanResponse
+from ..utils.qwen import call_qwen, build_context
+from ..utils.prompts import PLANNER_PROMPT
 import json
 
 router = APIRouter()
@@ -27,18 +28,17 @@ async def plan(request: PlanRequest):
     )
     
     # Call Qwen
-    response_text = await call_qwen(prompt)
-    
     try:
+        response_text = await call_qwen(prompt)
         response_data = json.loads(response_text)
         objectives = response_data.get("objectives", [])
         work_units = response_data.get("work_units", [])
-    except:
-        objectives = [{"id": "obj-1", "title": "Main Objective", "description": request.goal_description}]
-        work_units = [{"id": "wu-1", "title": "Main Task", "objective_id": "obj-1"}]
-    
+    except Exception as exc:
+        # Log the error and surface a structured HTTP error without leaking internals
+        raise HTTPException(status_code=502, detail="AI planning service unavailable") from exc
+
     return {
         "goal_id": request.goal_id,
         "objectives": objectives,
-        "work_units": work_units
+        "work_units": work_units,
     }

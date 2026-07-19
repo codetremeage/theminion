@@ -6,4 +6,10 @@ export class SendMessageDto {
 
   @IsString()
   recipientId: string;
+
+  @IsString()
+  type?: string;
+
+  @IsString()
+  subject?: string;
 }

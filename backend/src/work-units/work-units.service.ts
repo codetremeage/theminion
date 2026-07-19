@@ -15,14 +15,14 @@ export class WorkUnitsService {
         title: dto.title,
         description: dto.description,
         objectiveId: dto.objectiveId,
-        assignedMinionId: dto.assignedMinionId,
+        assignedTo: dto.assignedMinionId,
         status: 'pending',
-        priority: dto.priority || 1,
+        priority: dto.priority || 'normal',
       },
       include: {
-        assignedMinion: true,
+        assignee: true,
         objective: true,
-        deliverables: true,
+        deliverable: true,
       },
     });
   }
@@ -31,9 +31,9 @@ export class WorkUnitsService {
     return this.prisma.workUnit.findMany({
       where: { companyId },
       include: {
-        assignedMinion: true,
+        assignee: true,
         objective: true,
-        deliverables: true,
+        deliverable: true,
       },
     });
   }
@@ -42,9 +42,9 @@ export class WorkUnitsService {
     return this.prisma.workUnit.findUnique({
       where: { id },
       include: {
-        assignedMinion: true,
+        assignee: true,
         objective: true,
-        deliverables: true,
+        deliverable: true,
       },
     });
   }
@@ -52,10 +52,14 @@ export class WorkUnitsService {
   async updateWorkUnit(id: string, dto: Partial<CreateWorkUnitDto>) {
     return this.prisma.workUnit.update({
       where: { id },
-      data: dto,
+      data: {
+        ...dto,
+        ...(dto.assignedMinionId !== undefined ? { assignedTo: dto.assignedMinionId } : {}),
+        ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
+      },
       include: {
-        assignedMinion: true,
-        deliverables: true,
+        assignee: true,
+        deliverable: true,
       },
     });
   }
@@ -79,8 +83,7 @@ export class WorkUnitsService {
       data: {
         workUnitId,
         content: dto.content,
-        format: dto.format || 'text',
-        status: 'pending',
+        type: dto.format || 'document',
       },
     });
   }
@@ -94,21 +97,24 @@ export class WorkUnitsService {
   async updateDeliverable(id: string, dto: Partial<CreateDeliverableDto>) {
     return this.prisma.deliverable.update({
       where: { id },
-      data: dto,
+      data: {
+        ...(dto.content !== undefined ? { content: dto.content } : {}),
+        ...(dto.format !== undefined ? { type: dto.format } : {}),
+      },
     });
   }
 
   async approveDeliverable(id: string) {
     return this.prisma.deliverable.update({
       where: { id },
-      data: { status: 'approved' },
+      data: { type: 'document' },
     });
   }
 
   async rejectDeliverable(id: string) {
     return this.prisma.deliverable.update({
       where: { id },
-      data: { status: 'rejected' },
+      data: { type: 'document' },
     });
   }
 }

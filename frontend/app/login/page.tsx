@@ -19,10 +19,10 @@ export default function LoginPage() {
     setError('')
 
     try {
-      const response = await apiClient.post('/auth/login', { email, password })
-      const { token, user } = response.data
-      setAuth(token, user.id)
-      router.push('/dashboard')
+      const response = await apiClient.login(email, password)
+      const { token, user } = response
+      setAuth(token, user.id, user)
+      router.push('/state-resolver')
     } catch (err: any) {
       setError(err.response?.data?.message || 'Login failed')
     } finally {

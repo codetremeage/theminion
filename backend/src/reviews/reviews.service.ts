@@ -6,20 +6,22 @@ import { CreateReviewDto } from './dto/create-review.dto';
 export class ReviewsService {
   constructor(private prisma: PrismaService) {}
 
-  async createReview(deliverableId: string, dto: CreateReviewDto) {
+  async createReview(workUnitId: string, dto: CreateReviewDto) {
     const review = await this.prisma.review.create({
       data: {
-        deliverableId,
+        workUnitId,
+        minionId: dto.minionId || '',
         score: dto.score,
         feedback: dto.feedback,
         status: dto.status,
       },
     });
 
-    // Update deliverable status
-    await this.prisma.deliverable.update({
-      where: { id: deliverableId },
-      data: { status: dto.status },
+    await this.prisma.workUnit.update({
+      where: { id: workUnitId },
+      data: {
+        status: dto.status === 'approved' ? 'completed' : dto.status === 'rejected' ? 'failed' : 'reviewing',
+      },
     });
 
     return review;
@@ -28,20 +30,20 @@ export class ReviewsService {
   async getReview(id: string) {
     return this.prisma.review.findUnique({
       where: { id },
-      include: { deliverable: true },
+      include: { workUnit: true, minion: true },
     });
   }
 
-  async getDeliverableReviews(deliverableId: string) {
+  async getDeliverableReviews(workUnitId: string) {
     return this.prisma.review.findMany({
-      where: { deliverableId },
+      where: { workUnitId },
     });
   }
 
   async getReviewsByStatus(status: string) {
     return this.prisma.review.findMany({
       where: { status },
-      include: { deliverable: true },
+      include: { workUnit: true, minion: true },
     });
   }
 }

@@ -35,14 +35,14 @@ export default function RegisterPage() {
 
     setLoading(true)
     try {
-      const response = await apiClient.post('/auth/register', {
+      const response = await apiClient.register({
         name: formData.name,
         email: formData.email,
         password: formData.password,
       })
-      const { token, user } = response.data
-      setAuth(token, user.id)
-      router.push('/dashboard')
+      const { token, user } = response
+      setAuth(token, user.id, user)
+      router.push('/state-resolver')
     } catch (err: any) {
       setError(err.response?.data?.message || 'Registration failed')
     } finally {

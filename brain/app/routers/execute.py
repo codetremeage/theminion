@@ -1,7 +1,8 @@
-from fastapi import APIRouter
-from app.models.schemas import ExecuteRequest, ExecuteResponse
-from app.utils.qwen import call_qwen, build_context
-from app.utils.prompts import EXECUTOR_PROMPT
+from fastapi import APIRouter, HTTPException
+# Relative imports for package modules
+from ..models.schemas import ExecuteRequest, ExecuteResponse
+from ..utils.qwen import call_qwen, build_context
+from ..utils.prompts import EXECUTOR_PROMPT
 
 router = APIRouter()
 
@@ -28,11 +29,14 @@ async def execute(request: ExecuteRequest):
     )
     
     # Call Qwen
-    content = await call_qwen(prompt, temperature=0.7, max_tokens=2000)
-    
+    try:
+        content = await call_qwen(prompt, temperature=0.7, max_tokens=2000)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="AI execution service unavailable") from exc
+
     return {
         "work_unit_id": request.work_unit_id,
         "deliverable_id": f"deliv-{request.work_unit_id}",
         "content": content,
-        "confidence_score": 0.85
+        "confidence_score": 0.85,
     }

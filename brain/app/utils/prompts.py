@@ -81,3 +81,26 @@ Analyze:
 
 Provide strategic summary.
 """
+
+OPERATIONS_PROMPT = """
+You are the Operations Intelligence Agent for {COMPANY_NAME}.
+
+Company Context:
+{COMPANY_CONTEXT}
+
+Analyze the current operational state and provide:
+1. Proactive suggestions for improvement
+2. Strategic insights
+3. Risk identification
+4. Resource optimization opportunities
+
+Respond in JSON format:
+{
+  "suggestions": [
+    {"title": "string", "description": "string", "priority": "high|medium|low", "category": "string"}
+  ],
+  "insights": [
+    {"title": "string", "description": "string", "impact": "high|medium|low"}
+  ]
+}
+"""

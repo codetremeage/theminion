@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import plan, assign, execute, learn, negotiate
+# Import routers using relative import to ensure module resolution within the package
+from .routers import plan, assign, execute, learn, negotiate, operations
 
 app = FastAPI(
     title="THE MINION Brain Service",
@@ -23,6 +24,7 @@ app.include_router(assign.router, prefix="/brain", tags=["assignment"])
 app.include_router(execute.router, prefix="/brain", tags=["execution"])
 app.include_router(learn.router, prefix="/brain", tags=["learning"])
 app.include_router(negotiate.router, prefix="/brain", tags=["negotiation"])
+app.include_router(operations.router, prefix="/brain", tags=["operations"])
 
 @app.get("/health")
 async def health_check():

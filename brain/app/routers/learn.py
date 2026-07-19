@@ -1,7 +1,8 @@
-from fastapi import APIRouter
-from app.models.schemas import LearnRequest, LearnResponse
-from app.utils.qwen import call_qwen, build_context
-from app.utils.prompts import MEMORY_PROMPT
+from fastapi import APIRouter, HTTPException
+# Relative imports for internal modules
+from ..models.schemas import LearnRequest, LearnResponse
+from ..utils.qwen import call_qwen, build_context
+from ..utils.prompts import MEMORY_PROMPT
 
 router = APIRouter()
 
@@ -27,13 +28,16 @@ async def learn(request: LearnRequest):
     )
     
     # Call Qwen to extract learnings
-    memory_content = await call_qwen(prompt, temperature=0.5)
-    
+    try:
+        memory_content = await call_qwen(prompt, temperature=0.5)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="AI learning service unavailable") from exc
+
     # Calculate reputation change based on score
     reputation_change = (request.review_score - 0.5) * 0.1  # Range: -0.05 to 0.05
-    
+
     return {
         "minion_id": request.minion_id,
         "memory_created": True,
-        "reputation_change": reputation_change
+        "reputation_change": reputation_change,
     }

@@ -1,8 +1,10 @@
-import { Controller, Post, Get, Body, Param, Query } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { EventsService } from './events.service';
 import { EmitEventDto } from './dto/emit-event.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('events')
+@UseGuards(JwtAuthGuard)
 export class EventsController {
   constructor(private eventsService: EventsService) {}
 

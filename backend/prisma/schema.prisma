@@ -9,12 +9,13 @@ generator client {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                String   @id @default(cuid())
+  email             String   @unique
+  password          String
+  name              String
+  onboardingCompleted Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   companies CompanyMember[]
 }
@@ -35,6 +36,7 @@ model Company {
   projects   Project[]
   workUnits  WorkUnit[]
   messages   Message[]
+  positions  Position[]
   memories   Memory[]
   events     SystemEvent[]
 }
@@ -206,6 +208,7 @@ model Review {
 
 model Message {
   id        String   @id @default(cuid())
+  companyId String
   senderId  String
   recipientId String
   type      String   // assignment, question, request, escalation, review, approval
@@ -214,8 +217,9 @@ model Message {
   status    String   @default("unread") // unread, read, responded
   createdAt DateTime @default(now())
 
-  sender    Minion @relation("MessageSender", fields: [senderId], references: [id])
-  recipient Minion @relation("MessageRecifient", fields: [recipientId], references: [id])
+  company   Company  @relation(fields: [companyId], references: [id])
+  sender    Minion   @relation("MessageSender", fields: [senderId], references: [id])
+  recipient Minion   @relation("MessageRecipient", fields: [recipientId], references: [id])
 }
 
 model MessageInbox {

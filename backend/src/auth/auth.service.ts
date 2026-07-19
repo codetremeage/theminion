@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '@/common/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
@@ -20,10 +21,12 @@ export class AuthService {
       throw new BadRequestException('User already exists');
     }
 
+    const hashedPassword = await bcrypt.hash(dto.password, 10);
+
     const user = await this.prisma.user.create({
       data: {
         email: dto.email,
-        password: dto.password, // TODO: Hash password
+        password: hashedPassword,
         name: dto.name,
       },
     });
@@ -37,7 +40,7 @@ export class AuthService {
       where: { email: dto.email },
     });
 
-    if (!user || user.password !== dto.password) {
+    if (!user || !(await bcrypt.compare(dto.password, user.password))) {
       throw new BadRequestException('Invalid credentials');
     }
 

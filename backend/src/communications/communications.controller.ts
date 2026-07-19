@@ -1,8 +1,10 @@
-import { Controller, Post, Get, Put, Body, Param } from '@nestjs/common';
+import { Controller, Post, Get, Put, Body, Param, UseGuards } from '@nestjs/common';
 import { CommunicationsService } from './communications.service';
 import { SendMessageDto } from './dto/send-message.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('communications')
+@UseGuards(JwtAuthGuard)
 export class CommunicationsController {
   constructor(private commService: CommunicationsService) {}
 

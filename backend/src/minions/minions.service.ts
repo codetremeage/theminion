@@ -76,18 +76,14 @@ export class MinionsService {
   async createCapability(companyId: string, dto: CreateCapabilityDto) {
     return this.prisma.capability.create({
       data: {
-        companyId,
         name: dto.name,
         description: dto.description,
-        level: dto.level,
       },
     });
   }
 
   async getCapabilities(companyId: string) {
-    return this.prisma.capability.findMany({
-      where: { companyId },
-    });
+    return this.prisma.capability.findMany();
   }
 
   async addCapabilityToMinion(minionId: string, dto: AddCapabilityDto) {
@@ -95,7 +91,8 @@ export class MinionsService {
       data: {
         minionId,
         capabilityId: dto.capabilityId,
-        proficiency: 1,
+        level: 1,
+        xp: 0,
       },
     });
   }

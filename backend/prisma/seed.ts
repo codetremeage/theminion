@@ -1,11 +1,12 @@
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Seeding database...');
 
-  // Clear existing data
+  // Clear existing data (in correct order for foreign keys)
   await prisma.minionCapability.deleteMany();
   await prisma.capability.deleteMany();
   await prisma.deliverable.deleteMany();
@@ -14,22 +15,25 @@ async function main() {
   await prisma.objective.deleteMany();
   await prisma.project.deleteMany();
   await prisma.position.deleteMany();
-  await prisma.minion.deleteMany();
-  await prisma.orgNode.deleteMany();
+  await prisma.message.deleteMany();
   await prisma.messageInbox.deleteMany();
   await prisma.messageOutbox.deleteMany();
-  await prisma.message.deleteMany();
   await prisma.memory.deleteMany();
   await prisma.systemEvent.deleteMany();
   await prisma.companyMember.deleteMany();
+  await prisma.minion.deleteMany();
+  await prisma.orgNode.deleteMany();
   await prisma.company.deleteMany();
   await prisma.user.deleteMany();
+
+  // Hash password for demo user
+  const hashedPassword = await bcrypt.hash('demo123', 10);
 
   // Create demo user
   const user = await prisma.user.create({
     data: {
       email: 'demo@theminion.com',
-      password: 'demo123', // TODO: Hash this
+      password: hashedPassword,
       name: 'Demo User',
     },
   });
@@ -109,38 +113,30 @@ async function main() {
     },
   });
 
-  // Create capabilities
+  // Create capabilities (no companyId or level - those are on MinionCapability)
   const capabilities = await Promise.all([
     prisma.capability.create({
       data: {
-        companyId: company.id,
         name: 'TypeScript',
         description: 'Node.js & TypeScript development',
-        level: 5,
       },
     }),
     prisma.capability.create({
       data: {
-        companyId: company.id,
         name: 'React',
         description: 'React.js frontend development',
-        level: 5,
       },
     }),
     prisma.capability.create({
       data: {
-        companyId: company.id,
         name: 'Database Design',
         description: 'SQL and database architecture',
-        level: 4,
       },
     }),
     prisma.capability.create({
       data: {
-        companyId: company.id,
         name: 'System Design',
         description: 'Large-scale system design',
-        level: 4,
       },
     }),
   ]);
@@ -204,38 +200,38 @@ async function main() {
     }),
   ]);
 
-  // Assign capabilities to minions
+  // Assign capabilities to minions (level is on MinionCapability, not Capability)
   await Promise.all([
     prisma.minionCapability.create({
-      data: { minionId: minions[0].id, capabilityId: capabilities[0].id, proficiency: 5 },
+      data: { minionId: minions[0].id, capabilityId: capabilities[0].id, level: 5 },
     }),
     prisma.minionCapability.create({
-      data: { minionId: minions[0].id, capabilityId: capabilities[2].id, proficiency: 5 },
+      data: { minionId: minions[0].id, capabilityId: capabilities[2].id, level: 5 },
     }),
     prisma.minionCapability.create({
-      data: { minionId: minions[0].id, capabilityId: capabilities[3].id, proficiency: 4 },
+      data: { minionId: minions[0].id, capabilityId: capabilities[3].id, level: 4 },
     }),
     prisma.minionCapability.create({
-      data: { minionId: minions[1].id, capabilityId: capabilities[0].id, proficiency: 4 },
+      data: { minionId: minions[1].id, capabilityId: capabilities[0].id, level: 4 },
     }),
     prisma.minionCapability.create({
-      data: { minionId: minions[1].id, capabilityId: capabilities[2].id, proficiency: 3 },
+      data: { minionId: minions[1].id, capabilityId: capabilities[2].id, level: 3 },
     }),
     prisma.minionCapability.create({
-      data: { minionId: minions[2].id, capabilityId: capabilities[1].id, proficiency: 5 },
+      data: { minionId: minions[2].id, capabilityId: capabilities[1].id, level: 5 },
     }),
     prisma.minionCapability.create({
-      data: { minionId: minions[3].id, capabilityId: capabilities[1].id, proficiency: 3 },
+      data: { minionId: minions[3].id, capabilityId: capabilities[1].id, level: 3 },
     }),
   ]);
 
-  // Create projects
+  // Create projects (use title, not name; status values must match enum)
   const project = await prisma.project.create({
     data: {
       companyId: company.id,
-      name: 'Q1 Product Launch',
+      title: 'Q1 Product Launch',
       description: 'Launch new features for Q1',
-      status: 'in-progress',
+      status: 'ACTIVE',
     },
   });
 
@@ -245,49 +241,56 @@ async function main() {
       projectId: project.id,
       title: 'Backend API Implementation',
       description: 'Implement core REST API endpoints',
-      priority: 1,
+      priority: 'HIGH',
     },
   });
 
-  // Create work units
+  // Create work units (use assignedTo, not assignedMinionId; priority is String)
   const workUnit = await prisma.workUnit.create({
     data: {
       companyId: company.id,
       title: 'Implement User Authentication',
       description: 'Build JWT-based authentication system',
       objectiveId: objective.id,
-      assignedMinionId: minions[0].id,
-      status: 'in-progress',
-      priority: 1,
+      assignedTo: minions[0].id,
+      status: 'IN_PROGRESS',
+      priority: 'HIGH',
     },
   });
 
-  // Create deliverable
+  // Create deliverable (use type, not format; no status field)
   const deliverable = await prisma.deliverable.create({
     data: {
       workUnitId: workUnit.id,
       content: 'JWT authentication system with refresh tokens',
-      format: 'code',
-      status: 'pending',
+      type: 'CODE',
     },
   });
 
-  // Create review
+  // Create review (use workUnitId, not deliverableId)
   await prisma.review.create({
     data: {
-      deliverableId: deliverable.id,
+      workUnit: {
+        connect: { id: workUnit.id },
+      },
+      minion: {
+        connect: { id: minions[0].id },
+      },
       score: 0.95,
       feedback: 'Excellent implementation with proper security practices',
-      status: 'approved',
+      status: 'APPROVED',
     },
   });
 
-  // Create messages
+  // Create messages (require recipientId, type, subject)
   await Promise.all([
     prisma.message.create({
       data: {
         companyId: company.id,
         senderId: minions[0].id,
+        recipientId: minions[1].id,
+        type: 'DIRECT',
+        subject: 'Authentication Implementation Complete',
         content: 'Completed the authentication implementation. Ready for review.',
       },
     }),
@@ -295,52 +298,61 @@ async function main() {
       data: {
         companyId: company.id,
         senderId: minions[1].id,
+        recipientId: minions[0].id,
+        type: 'DIRECT',
+        subject: 'Re: Authentication Implementation Complete',
         content: 'Great work! I\'ll integrate it with the API gateway.',
       },
     }),
   ]);
 
-  // Create memories
+  // Create memories (require companyId, minionId, type, title, summary, content, importance)
   await Promise.all([
     prisma.memory.create({
       data: {
         companyId: company.id,
-        type: 'success',
-        content: 'JWT authentication with refresh tokens is a reliable approach',
-        tags: 'auth, backend, best-practices',
+        minionId: minions[0].id,
+        type: 'SUCCESS',
+        title: 'JWT Authentication Pattern',
+        summary: 'JWT authentication with refresh tokens is a reliable approach for stateless auth',
+        content: 'Implemented JWT-based authentication with access and refresh tokens. Used short-lived access tokens (15min) and long-lived refresh tokens (7 days) with rotation. Stored refresh tokens in httpOnly cookies for security.',
+        importance: 0.9,
       },
     }),
     prisma.memory.create({
       data: {
         companyId: company.id,
-        type: 'experience',
-        content: 'Always implement rate limiting on authentication endpoints',
-        tags: 'security, backend',
+        minionId: minions[1].id,
+        type: 'EXPERIENCE',
+        title: 'Rate Limiting on Auth Endpoints',
+        summary: 'Always implement rate limiting on authentication endpoints for security',
+        content: 'Applied rate limiting of 5 requests per minute on login/register endpoints. Used Redis-backed sliding window algorithm. Prevented brute force attacks effectively during load testing.',
+        importance: 0.85,
       },
     }),
   ]);
 
-  // Create system events
+  // Create system events (use payload, not data)
   await Promise.all([
     prisma.systemEvent.create({
       data: {
         companyId: company.id,
         eventType: 'COMPANY_CREATED',
-        data: JSON.stringify({ companyName: company.name }),
+        payload: JSON.stringify({ companyName: company.name }),
       },
     }),
     prisma.systemEvent.create({
       data: {
         companyId: company.id,
         eventType: 'MINION_CREATED',
-        data: JSON.stringify({ minionName: minions[0].name }),
+        payload: JSON.stringify({ minionName: minions[0].name }),
       },
     }),
     prisma.systemEvent.create({
       data: {
         companyId: company.id,
         eventType: 'WORK_UNIT_ASSIGNED',
-        data: JSON.stringify({ workUnitTitle: workUnit.title, minionName: minions[0].name }),
+        payload: JSON.stringify({ workUnitTitle: workUnit.title, minionName: minions[0].name }),
       },
     }),
   ]);

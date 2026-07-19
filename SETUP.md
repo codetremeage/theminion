@@ -60,7 +60,7 @@ npm run dev
 # Or start individually:
 npm run dev -w backend    # Backend on :3001
 npm run dev -w frontend   # Frontend on :3000
-cd brain && uvicorn app.main:app --reload  # Brain on :8000
+cd brain && uvicorn app.main:app --reload  # Brain service on :8000
 ```
 
 ### Step 7: Access Application

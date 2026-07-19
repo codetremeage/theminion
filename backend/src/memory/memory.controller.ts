@@ -1,8 +1,10 @@
-import { Controller, Post, Get, Delete, Body, Param, Query } from '@nestjs/common';
+import { Controller, Post, Get, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { MemoryService } from './memory.service';
 import { CreateMemoryDto } from './dto/create-memory.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('memory')
+@UseGuards(JwtAuthGuard)
 export class MemoryController {
   constructor(private memoryService: MemoryService) {}
 

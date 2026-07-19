@@ -6,5 +6,9 @@ export class EmitEventDto {
 
   @IsOptional()
   @IsString()
+  payload?: string;
+
+  @IsOptional()
+  @IsString()
   data?: string;
 }

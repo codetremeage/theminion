@@ -50,3 +50,12 @@ class LearnResponse(BaseModel):
     minion_id: str
     memory_created: bool
     reputation_change: float
+
+class OperationsRequest(BaseModel):
+    company_id: str
+    context: Optional[str] = None
+    minion_id: Optional[str] = None
+
+class OperationsResponse(BaseModel):
+    suggestions: List[dict]
+    insights: List[dict]

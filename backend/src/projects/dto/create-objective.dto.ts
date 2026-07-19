@@ -9,6 +9,6 @@ export class CreateObjectiveDto {
   description?: string;
 
   @IsOptional()
-  @IsNumber()
-  priority?: number;
+  @IsString()
+  priority?: string;
 }

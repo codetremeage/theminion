@@ -2,7 +2,7 @@ import { IsString, IsOptional } from 'class-validator';
 
 export class CreateProjectDto {
   @IsString()
-  name: string;
+  title: string;
 
   @IsOptional()
   @IsString()
@@ -11,4 +11,8 @@ export class CreateProjectDto {
   @IsOptional()
   @IsString()
   status?: string;
+
+  @IsOptional()
+  @IsString()
+  priority?: string;
 }

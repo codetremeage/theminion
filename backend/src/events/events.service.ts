@@ -11,7 +11,7 @@ export class EventsService {
       data: {
         companyId,
         eventType: dto.eventType,
-        data: dto.data || '',
+        payload: dto.payload || dto.data || '',
       },
     });
   }

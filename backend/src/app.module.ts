@@ -3,7 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 
-import { PrismaService } from './common/prisma.service';
+import { PrismaModule } from './common/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { CompaniesModule } from './companies/companies.module';
 import { OrganizationsModule } from './organizations/organizations.module';
@@ -14,12 +14,14 @@ import { CommunicationsModule } from './communications/communications.module';
 import { MemoryModule } from './memory/memory.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { EventsModule } from './events/events.module';
+import { BrainModule } from './brain/brain.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     JwtModule.register({ global: true }),
     PassportModule,
+    PrismaModule,
     AuthModule,
     CompaniesModule,
     OrganizationsModule,
@@ -30,7 +32,7 @@ import { EventsModule } from './events/events.module';
     MemoryModule,
     ReviewsModule,
     EventsModule,
+    BrainModule,
   ],
-  providers: [PrismaService],
 })
 export class AppModule {}

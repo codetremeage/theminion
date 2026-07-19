@@ -16,6 +16,6 @@ export class CreateWorkUnitDto {
   assignedMinionId?: string;
 
   @IsOptional()
-  @IsNumber()
-  priority?: number;
+  @IsString()
+  priority?: string;
 }

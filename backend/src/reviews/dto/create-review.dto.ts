@@ -9,4 +9,7 @@ export class CreateReviewDto {
 
   @IsString()
   status: string; // approved, rejected, needs-revision
+
+  @IsString()
+  minionId?: string;
 }

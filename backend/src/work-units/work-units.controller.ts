@@ -1,9 +1,11 @@
-import { Controller, Post, Get, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Post, Get, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { WorkUnitsService } from './work-units.service';
 import { CreateWorkUnitDto } from './dto/create-work-unit.dto';
 import { CreateDeliverableDto } from './dto/create-deliverable.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('work-units')
+@UseGuards(JwtAuthGuard)
 export class WorkUnitsController {
   constructor(private workUnitsService: WorkUnitsService) {}
 

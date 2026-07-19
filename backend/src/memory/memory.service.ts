@@ -10,9 +10,12 @@ export class MemoryService {
     return this.prisma.memory.create({
       data: {
         companyId,
+        minionId: dto.minionId || '',
         type: dto.type,
+        title: dto.title || 'Memory',
+        summary: dto.summary || dto.content.slice(0, 120),
         content: dto.content,
-        tags: dto.tags || '',
+        importance: dto.importance || 0.5,
       },
     });
   }
@@ -29,8 +32,9 @@ export class MemoryService {
       where: {
         companyId,
         OR: [
+          { title: { contains: query, mode: 'insensitive' } },
+          { summary: { contains: query, mode: 'insensitive' } },
           { content: { contains: query, mode: 'insensitive' } },
-          { tags: { contains: query, mode: 'insensitive' } },
         ],
       },
     });

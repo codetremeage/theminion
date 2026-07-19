@@ -12,9 +12,10 @@ export class ProjectsService {
     return this.prisma.project.create({
       data: {
         companyId,
-        name: dto.name,
+        title: dto.title,
         description: dto.description,
-        status: dto.status || 'planning',
+        status: dto.status || 'active',
+        priority: dto.priority || 'normal',
       },
       include: {
         objectives: true,
@@ -63,7 +64,7 @@ export class ProjectsService {
         projectId,
         title: dto.title,
         description: dto.description,
-        priority: dto.priority || 1,
+        priority: dto.priority || 'normal',
       },
     });
   }

@@ -9,5 +9,16 @@ export class CreateMemoryDto {
 
   @IsOptional()
   @IsString()
-  tags?: string;
+  minionId?: string;
+
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  summary?: string;
+
+  @IsOptional()
+  importance?: number;
 }

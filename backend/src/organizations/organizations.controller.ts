@@ -1,9 +1,11 @@
-import { Controller, Post, Get, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Post, Get, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { OrganizationsService } from './organizations.service';
 import { CreateOrgNodeDto } from './dto/create-org-node.dto';
 import { CreatePositionDto } from './dto/create-position.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('organizations')
+@UseGuards(JwtAuthGuard)
 export class OrganizationsController {
   constructor(private organizationsService: OrganizationsService) {}
 

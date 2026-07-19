@@ -1,10 +1,12 @@
-import { Controller, Post, Get, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Post, Get, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { MinionsService } from './minions.service';
 import { CreateMinionDto } from './dto/create-minion.dto';
 import { CreateCapabilityDto } from './dto/create-capability.dto';
 import { AddCapabilityDto } from './dto/add-capability.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('minions')
+@UseGuards(JwtAuthGuard)
 export class MinionsController {
   constructor(private minionsService: MinionsService) {}
 
